@@ -126,7 +126,7 @@ h1{font-size:clamp(16px,2.75dvh,26px);white-space:nowrap;margin:0}h1 br{display:
 <div class="overline">CHRISTMAS, IN YOUR HANDS</div>
 <h1>把回忆，<br>藏进一树星光<span>。</span></h1>
 <p id="intro">张开手，让星光散落。<br>轻轻一捏，把珍藏的瞬间带到眼前。</p>
-<div class="actions"><button class="primary" id="add"><i data-i="plus"></i>放入我的照片</button><button id="manage">管理相册</button></div>
+<div class="actions"><button class="primary" id="add"><i data-i="plus"></i>放入我的照片</button><button id="manage">管理相册</button><button id="publishMain" hidden><i data-i="save"></i>发布到网页</button></div>
 <input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif" hidden>
 <div id="count"></div><div id="thumbs"></div>
 </aside>
@@ -753,7 +753,7 @@ function setPhotos(list,demo,keep=false){
 }
 function info(){
  $('count').textContent=(isDemo?'示例照片 ':'已加入 ')+photos.length+' 张　·　展示 '+cfg.balls+' 张';
- $('add').innerHTML=icon('plus')+(isDemo?'放入我的照片':'添加照片');
+ $('add').innerHTML=icon('plus')+(isDemo?'放入我的照片':'添加照片');$('publishMain').hidden=isDemo;
 }
 let importing=false;
 async function handleFiles(files){
@@ -773,7 +773,7 @@ async function handleFiles(files){
  list.push(pack(b,f.name,b.toDataURL('image/jpeg',.88)));skip--
  }catch{}finally{URL.revokeObjectURL(url)}
  }
- if(list.length){setPhotos((isDemo?[]:photos).concat(list),false);toast('已加入 '+list.length+' 张照片'+(skip?'，有 '+skip+' 张超出容量或格式不支持':'，可在相册中另存网页'),3900)}
+ if(list.length){setPhotos((isDemo?[]:photos).concat(list),false);toast('已加入 '+list.length+' 张照片'+(skip?'，有 '+skip+' 张超出容量或格式不支持':'，点「发布到网页」朋友就能看到'),3900)}
  else toast('这些图片未能读取，请换用 JPG 或 PNG');
  $('add').disabled=false;importing=false
 }
@@ -827,7 +827,8 @@ async function savePage(){
  saveBlob(new Blob(['\uFEFF'+html],{type:'text/html;charset=utf-8'}),'拾光圣诞-我的照片.html');$('panel').close();toast('已生成带照片的网页，请查看浏览器下载记录')
 }
 async function publishPhotos(){
- const btn=$('publish');
+ const btns=[$('publish'),$('publishMain')].filter(Boolean);
+ const btn=btns[0];
  if(!btn||btn.disabled)return;
  if(location.protocol==='file:'){toast('请打开网页版再发布，本地文件不能直接发布');return}
  if(isDemo){toast('先放入你的照片，再点发布');return}
@@ -837,7 +838,7 @@ async function publishPhotos(){
   if(!token)return;
   localStorage.setItem('starlit_gh_token',token);
  }
- btn.disabled=true;toast('正在发布到网页…',30000);
+ for(const b of btns)b.disabled=true;toast('正在发布到网页…',30000);
  try{
   const payload=JSON.stringify({grid:'./vendor/grid.jpg',pictures:photos.map(({name,url})=>({name,url})),settings:cfg,mode}).replace(/</g,'\\u003C').replace(/>/g,'\\u003E');
   const html=original.replace(/(<script[^>]*id="data"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+payload+b);
@@ -851,7 +852,7 @@ async function publishPhotos(){
   if(!r.ok)throw Error('发布失败 HTTP '+r.status);
   toast('发布成功！朋友刷新页面就能看到你的照片了',5000);
  }catch(e){toast(e.message||'发布失败，请重试',7000)}
- finally{btn.disabled=false}
+ finally{for(const b of btns)b.disabled=false}
 }
 function beforeSave(){
  $('saveText').textContent='网页中会包含当前 '+photos.length+' 张'+(isDemo?'示例':'')+'照片、相册顺序和光效设置。收到这个文件的人也能查看照片。手势组件随网页一起保存，可离线使用。';showPanel('saving')
@@ -875,7 +876,7 @@ function bindUI(){
  $('restore').onclick=async()=>{if(confirm('恢复示例将移除本次加入的照片，继续吗？'))setPhotos(await examples(),true)};
  $('pause').onclick=()=>{cfg.spin=!cfg.spin;sync()};
  $('hide').onclick=()=>clean(true);$('show').onclick=()=>clean(false);
- $('snap').onclick=snap;$('export').onclick=beforeSave;$('publish').onclick=publishPhotos;$('download').onclick=savePage;
+ $('snap').onclick=snap;$('export').onclick=beforeSave;$('publish').onclick=publishPhotos;$('publishMain').onclick=publishPhotos;$('download').onclick=savePage;
  all('#modes button').forEach((b,i)=>b.onclick=()=>pick(i));
  $('closePic').onclick=closePhoto;$('viewer').onclick=e=>{if(e.target===$('viewer'))closePhoto()};
  $('next').onclick=()=>showPhoto(current+1);$('prev').onclick=()=>showPhoto(current-1);
